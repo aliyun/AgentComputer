@@ -1,0 +1,134 @@
+# Rendered by desktop-entrypoint into /run/desktop/nginx.conf.
+# nginx is the only process listening on a non-loopback address.
+worker_processes 1;
+pid /run/desktop/nginx.pid;
+error_log stderr warn;
+
+events {
+    worker_connections 512;
+}
+
+http {
+    include /etc/nginx/mime.types;
+    types_hash_max_size 4096;
+    default_type application/octet-stream;
+    server_tokens off;
+    sendfile on;
+    log_format gateway '$remote_addr $server_port $request_method $status $body_bytes_sent';
+    access_log /dev/stdout gateway;
+    client_max_body_size 64m;
+
+    client_body_temp_path /run/desktop/nginx/client_body;
+    proxy_temp_path /run/desktop/nginx/proxy;
+    fastcgi_temp_path /run/desktop/nginx/fastcgi;
+    uwsgi_temp_path /run/desktop/nginx/uwsgi;
+    scgi_temp_path /run/desktop/nginx/scgi;
+
+    include /run/desktop/nginx/tls.conf;
+    map_hash_bucket_size 512;
+
+    map $http_upgrade $connection_upgrade {
+        default upgrade;
+        ''      close;
+    }
+
+    map $http_authorization $api_authorized {
+        default                 0;
+        "Bearer ${API_TOKEN}"   1;
+    }
+
+    map "$http_origin $http_host" $novnc_foreign_origin {
+        default                     1;
+        "~*^https://([^/ ]+) \1$"  0;
+    }
+
+    map $cookie_novnc_session $novnc_tunnel_realm {
+        default                 "agentcomputer-debian13-computer";
+        "${NOVNC_SESSION}"      off;
+    }
+
+    server {
+        listen 6080 ssl;
+        error_page 497 =301 https://$host$request_uri;
+
+        auth_basic "agentcomputer-debian13-computer";
+        auth_basic_user_file /run/desktop/htpasswd;
+
+        root /usr/share/novnc;
+        index vnc.html;
+
+        location / {
+            add_header Cache-Control "no-store" always;
+            # Never issue the tunnel credential on an authentication failure.
+            # Without "always", nginx adds this only on successful/redirect responses.
+            add_header Set-Cookie "novnc_session=${NOVNC_SESSION}; Path=/; Max-Age=43200; HttpOnly; Secure; SameSite=Strict";
+            try_files $uri $uri/ =404;
+        }
+
+        location = /websockify {
+            if ($novnc_foreign_origin) {
+                return 403;
+            }
+            auth_basic $novnc_tunnel_realm;
+            proxy_pass http://unix:/run/desktop/websockify.sock;
+            proxy_http_version 1.1;
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection $connection_upgrade;
+            proxy_set_header Authorization "";
+            proxy_buffering off;
+            proxy_read_timeout 1d;
+            proxy_send_timeout 1d;
+        }
+    }
+
+    server {
+        listen 9222 ssl;
+        error_page 497 =301 https://$host$request_uri;
+
+        location / {
+            if ($api_authorized = 0) {
+                add_header WWW-Authenticate 'Bearer realm="cdp"' always;
+                return 401;
+            }
+            proxy_pass http://127.0.0.1:9223;
+            proxy_http_version 1.1;
+            proxy_set_header Host localhost;
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection $connection_upgrade;
+            proxy_set_header Authorization "";
+            proxy_set_header Accept-Encoding "";
+            proxy_buffering off;
+            proxy_read_timeout 1d;
+            proxy_send_timeout 1d;
+            sub_filter_types application/json;
+            sub_filter_once off;
+            sub_filter 'ws://localhost/' 'wss://$http_host/';
+            sub_filter 'ws=localhost/' 'wss=$http_host/';
+        }
+    }
+
+    server {
+        listen 8931;
+
+        location = /mcp {
+            default_type application/json;
+            if ($api_authorized = 0) {
+                add_header WWW-Authenticate 'Bearer realm="mcp"' always;
+                return 401 '{"jsonrpc":"2.0","id":null,"error":{"code":-32001,"message":"Unauthorized: missing or invalid Bearer token"}}';
+            }
+            proxy_pass http://127.0.0.1:8932;
+            proxy_http_version 1.1;
+            proxy_set_header Host localhost:8932;
+            proxy_set_header Connection "";
+            proxy_set_header Authorization "";
+            proxy_buffering off;
+            proxy_cache off;
+            proxy_read_timeout 1h;
+            proxy_send_timeout 1h;
+        }
+
+        location / {
+            return 404;
+        }
+    }
+}

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" fill="none">
+  <title>Agent Computer</title>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      .brackets { fill: #F5F6F8; }
+    }
+  </style>
+  <g class="brackets" fill="#20242C">
+    <path d="M65 34H32Q26 34 26 40V160Q26 166 32 166H65Q69 166 69 162V148Q69 144 65 144H48V56H65Q69 56 69 52V38Q69 34 65 34Z"/>
+    <path d="M135 34H168Q174 34 174 40V160Q174 166 168 166H135Q131 166 131 162V148Q131 144 135 144H152V56H135Q131 56 131 52V38Q131 34 135 34Z"/>
+  </g>
+  <path d="M110 62H127Q130 62 128.5 65L94 136Q93 138 90 138H73Q70 138 71.5 135L106 64Q107 62 110 62Z" fill="#F04B32"/>
+</svg>

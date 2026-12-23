@@ -1,0 +1,9 @@
+/var/log/agentcomputer/*.log {
+    missingok
+    notifempty
+    rotate 7
+    daily
+    compress
+    delaycompress
+    copytruncate
+}

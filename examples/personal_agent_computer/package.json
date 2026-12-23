@@ -1,0 +1,23 @@
+{
+  "name": "agentcomputer-personal-agent-computer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "web"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace web",
+    "start": "node server/index.js",
+    "test": "node --test \"test/**/*.test.js\"",
+    "test:web": "npm test --workspace web"
+  },
+  "dependencies": {
+    "@earendil-works/pi-agent-core": "1.10.0",
+    "@earendil-works/pi-ai": "1.10.0",
+    "@modelcontextprotocol/sdk": "^1.17.0",
+    "better-sqlite3": "^12.2.0",
+    "express": "^5.1.0",
+    "ws": "^8.18.0"
+  }
+}

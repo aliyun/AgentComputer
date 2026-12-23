@@ -1,0 +1,90 @@
+Agent Computer native Linux amd64 package
+
+Install with dnf install ./agentcomputer-*.rpm or apt install ./agentcomputer_*.deb.
+The package does not enable, start or initialize a new service. Normal startup
+requires an existing SQLite Settings database, its matching master key, and an
+existing authentication token. It does not create replacements. Configure
+business settings in Admin Console > Settings, not in a service JSON file.
+
+The default locations used by ExecStart are:
+  --database-path /var/lib/agentcomputer/data/agentcomputer.db
+  --secrets-key-path /etc/agentcomputer/secrets.key
+The factory authentication token is /etc/agentcomputer/token and is created during
+explicit initialization. Inspect systemctl cat agentcomputer for existing overrides.
+Use the same database and key flags for every maintenance command. For example:
+
+Owner-confirmed never-used fresh instance ONLY, before enabling the service:
+  runuser -u agentcomputer -- /usr/bin/agentcomputer --database-path /var/lib/agentcomputer/data/agentcomputer.db --secrets-key-path /etc/agentcomputer/secrets.key --init-storage
+For a confirmed never-used interrupted installation, stop the service, preserve
+private copies of the residual files and use --recover-storage-init instead.
+An upgrade/reinstall, even with both files missing, is NOT a fresh instance.
+
+Migrating a legacy installation:
+1. Extract the new binary into a staging directory accessible to the service
+   account; do not replace the installed binary yet. Stop the service. Preserve the actual old
+   JSON at its canonical path for import and make a protected backup of it.
+   Verify an offline database backup and a separate matching master-key backup.
+2. As the service owner, run the staged binary with the EXISTING
+   --database-path and --secrets-key-path and --migrate-settings OLD_CONFIG_PATH.
+   Add --legacy-without-storage only after verifying that the older installation
+   never used shared storage. If previously used storage was lost, restore the
+   matching DB/key backups, not an empty database. Never move the DB/key or
+   authentication/resource state just to match the new defaults.
+3. While stopped, create a persistent systemd drop-in (systemctl edit agentcomputer).
+   Under [Service], reset ExecStart=, then set ExecStart=/usr/bin/agentcomputer with
+   the verified DB/key flags and no legacy configuration flag. Add
+   --managed-restart only if the effective systemd unit has Restart=always.
+   Run systemctl daemon-reload, install the package, then verify startup and
+   the effective Settings. The old JSON is no longer needed for normal startup or upgrades;
+   protect your backup independently of package-managed files.
+
+Offline DB backup (stop the service; DEST must be a new owner-writable path):
+  runuser -u agentcomputer -- /usr/bin/agentcomputer --database-path /var/lib/agentcomputer/data/agentcomputer.db --secrets-key-path /etc/agentcomputer/secrets.key --backup-storage DEST
+The command takes the maintenance lock and checkpoints SQLite. Never copy only
+.db while the service runs or delete WAL/SHM/lock files to repair it. Keep the
+master key separately with mode 0600. To restore, stop the service and follow
+owner-reviewed offline file restoration for the matching database, key and
+authentication state. Then validate Settings and Secrets through normal startup;
+there is no restore CLI. Keep a copy of the pre-restore state.
+
+Data and key parent directories must be service-owned 0700. The unit sets
+UMask=0077; DB/WAL/SHM/lock/key files are 0600. Existing private directory
+ownership and resource paths are not rewritten by installation. Do not mount
+storage or key paths into containers or put them in a workspace. After verifying
+storage and ExecStart on a fresh install, run systemctl enable --now agentcomputer.
+Workspace: /home/agentcomputer/workspace
+Computer state: /var/lib/agentcomputer/computer
+Execution ownership state: /var/lib/agentcomputer/execution-specs/state
+Execution private resources: /var/lib/agentcomputer/execution-specs/runtime
+Logs: /var/log/agentcomputer
+Confine: /usr/libexec/agentcomputer/confine
+Isolation helper: /usr/libexec/agentcomputer/confine-helper (static, same directory)
+
+Request-level LocalRestrictedSpec execution is disabled by default. Enable
+execution_specs.local_restricted.enabled explicitly on a compatible Linux server;
+installing the helper alone does not enable it. This independent one-shot backend
+supports unshare, share and restricted domain policies without changing global
+mode or v1 behavior. The legacy restricted_execution.network setting still
+accepts only unshare/share. Private execution state/runtime directories are 0700
+and must not be shared between service instances.
+
+The package does not install a container runtime, grant sudo or Docker socket
+access, configure swap, or change global sysctl settings. Granting Docker
+socket access is normally equivalent to granting root privileges.
+
+Remove with dnf remove agentcomputer or apt remove agentcomputer. Do not run
+install.sh uninstall on a native installation: it deletes package-owned files
+without updating RPM/dpkg records. Reinstall the package to restore those files
+if the installer was used to uninstall. Accounts, token, master key, shared
+SQLite database, workspace, logs, computer state and execution ownership/resource directories are retained,
+including on purge. Data/key files are not package payloads. Full cleanup is
+explicit owner maintenance: it destroys shared business data and Secret values;
+consider backups and revoke upstream credentials first. Unresolved execution
+records are not a result store and must not be cleared blindly.
+Containers and legacy background processes may remain alive; explicitly destroy
+the computer before uninstalling if that is intended.
+
+An old /usr/local/bin/agentcomputer or /etc/systemd/system/agentcomputer.service can take
+precedence over the packaged files. Inspect PATH and systemctl cat agentcomputer;
+resolve old installations and administrator overrides explicitly, without
+removing credentials or workspace data.

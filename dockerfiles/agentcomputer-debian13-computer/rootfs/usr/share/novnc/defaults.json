@@ -1,0 +1,5 @@
+{
+  "autoconnect": true,
+  "reconnect": true,
+  "resize": "scale"
+}

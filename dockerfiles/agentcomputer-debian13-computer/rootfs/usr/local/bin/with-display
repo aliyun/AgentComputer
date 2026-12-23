@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Exec a program once the X display accepts connections; with --wm, also wait for the window manager.
+set -euo pipefail
+
+want_wm=0
+if [ "${1:-}" = "--wm" ]; then
+	want_wm=1
+	shift
+fi
+
+for _ in $(seq 1 150); do
+	if xdpyinfo >/dev/null 2>&1; then
+		if [ "${want_wm}" = 0 ] || xprop -root _NET_SUPPORTING_WM_CHECK 2>/dev/null | grep -q 'window id'; then
+			exec "$@"
+		fi
+	fi
+	sleep 0.2
+done
+echo "with-display: ${DISPLAY} not ready after 30s (wait for wm: ${want_wm})" >&2
+exit 1

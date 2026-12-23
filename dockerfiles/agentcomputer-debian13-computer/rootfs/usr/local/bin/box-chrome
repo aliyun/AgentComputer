@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Chrome on the shared profile that CDP and MCP drive.
+#   box-chrome --session   the supervised browser instance (CDP on 127.0.0.1:9223)
+#   box-chrome [args]      open a window/URL in that instance (dock, xdg-open, $BROWSER)
+set -euo pipefail
+
+PROFILE="${CHROME_USER_DATA_DIR:-${HOME}/chrome-profile}"
+CDP_PORT=9223
+# Without a desktop settings daemon org.a11y.Status IsEnabled stays false, so
+# Chromium needs both the flag and this variable to join the AT-SPI bus.
+export ACCESSIBILITY_ENABLED=1
+FLAGS=(
+	--no-sandbox
+	--disable-dev-shm-usage
+	--password-store=basic
+	--no-first-run
+	--no-default-browser-check
+	--hide-crash-restore-bubble
+	--mute-audio
+	--disable-gpu
+	--disable-sync
+	--disable-default-apps
+	--disable-features=MediaRouter,OptimizationHints,Translate
+	--force-renderer-accessibility
+	--start-maximized
+	--class=box-chrome
+	--user-data-dir="${PROFILE}"
+	--enable-unsafe-swiftshader
+	--remote-debugging-address=127.0.0.1
+	--remote-debugging-port="${CDP_PORT}"
+	--disable-blink-features=AutomationControlled
+)
+
+if [ "${1:-}" = "--session" ]; then
+	shift
+	mkdir -p "${PROFILE}"
+	# Singleton files left by a killed instance make the next one hand off to a dead PID.
+	if ! pgrep -u "$(id -u)" -x chrome >/dev/null; then
+		rm -f "${PROFILE}/SingletonLock" "${PROFILE}/SingletonSocket" "${PROFILE}/SingletonCookie"
+	fi
+	# Keep CDP/MCP ready without allocating an initial window. MCP or the dock opens one on demand.
+	# --no-startup-window is session-only so normal URL/window handoff still works.
+	# --keep-alive-for-test keeps the browser (and CDP/MCP) up after the last window is closed.
+	exec google-chrome-stable "${FLAGS[@]}" --keep-alive-for-test --no-startup-window "$@" "${START_URL:-about:blank}"
+fi
+
+# Only hand off to the running session; starting a second browser here would race supervisord.
+for _ in $(seq 1 50); do
+	if curl -fs -m 1 -o /dev/null "http://127.0.0.1:${CDP_PORT}/json/version"; then
+		exec google-chrome-stable "${FLAGS[@]}" "$@"
+	fi
+	sleep 0.2
+done
+echo "box-chrome: the browser session is not running (supervisorctl status chrome)" >&2
+exit 1

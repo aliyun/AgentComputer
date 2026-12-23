@@ -1,0 +1,10 @@
+[project]
+name = "agentcomputer-playwright-use-browser"
+version = "0.1.0"
+description = "Connect Playwright to an Agent Computer browser and take a screenshot"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "playwright>=1.55.0",
+    "python-dotenv>=1.1.1",
+]

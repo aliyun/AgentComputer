@@ -1,0 +1,111 @@
+{
+  "capabilities": {
+    "apiVersion": 2,
+    "specTypes": {
+      "local-restricted": {
+        "specVersion": 1,
+        "supported": true,
+        "enabled": true,
+        "available": true,
+        "unavailableReason": null,
+        "operations": {
+          "shell": {
+            "supported": true, "enabled": true,
+            "defaultTimeoutSeconds": 120, "maxTimeoutSeconds": 600,
+            "stdoutLimitBytes": 1048576, "stderrLimitBytes": 1048576,
+            "interpreter": "/bin/sh"
+          },
+          "code": {
+            "supported": true, "enabled": true,
+            "defaultTimeoutSeconds": 30, "maxTimeoutSeconds": 300,
+            "stdoutLimitBytes": 1048576, "stderrLimitBytes": 1048576
+          }
+        },
+        "languages": ["python", "javascript", "golang"],
+        "networkModes": {
+          "unshare": {"available": true, "unavailableReason": null},
+          "share": {"available": true, "unavailableReason": null},
+          "restricted": {"available": true, "unavailableReason": null}
+        },
+        "defaults": {
+          "type": "local-restricted",
+          "filesystem": {"readOnly": ["/usr", "/bin", "/lib", "/etc"], "readWrite": [], "hidden": []},
+          "network": {"mode": "unshare"}
+        },
+        "defaultsRevision": "defaults-001",
+        "diagnostics": {"filteredMissingDefaultPaths": []},
+        "envPolicy": {
+          "baseline": "clean",
+          "reservedNames": ["PATH", "HOME", "PWD", "TMPDIR", "GOTMPDIR", "GOCACHE", "ENV", "BASH_ENV", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "all_proxy", "no_proxy"],
+          "reservedPrefixes": ["LD_", "DYLD_"]
+        },
+        "lifecycle": {"oneShot": true, "cancelOnObservedDisconnect": true},
+        "managedProtocolVersion": 1,
+        "limits": {
+          "bodyLimitBytes": 524288, "sourceLimitBytes": 262144,
+          "pathLimitBytes": 4096, "filesystemListLimit": 256,
+          "envLimit": 64, "envNameLimitBytes": 128, "envValueLimitBytes": 8192, "envLimitBytes": 32768,
+          "policyLimitBytes": 65536, "networkRuleLimit": 256, "portsPerRuleLimit": 32, "denyCidrLimit": 256,
+          "startupTimeoutSeconds": 15, "cleanupTimeoutSeconds": 10, "maxActiveExecutions": 8
+        }
+      },
+      "docker": {"futureSchema": "not decoded by this SDK", "arbitrary": null}
+    },
+    "futureMetadata": {"server": "fixture"}
+  },
+  "shell": {
+    "apiVersion": 2,
+    "executionId": "27cd1b77-87fc-4513-9728-e16f0e664c51",
+    "kind": "shell",
+    "backend": "local-restricted",
+    "status": "exited",
+    "started": true,
+    "exitCode": 0,
+    "terminationReason": "natural_exit",
+    "errorCode": null,
+    "cleanupComplete": true,
+    "stdout": "demo\n",
+    "stderr": "",
+    "stdoutTruncated": false,
+    "stderrTruncated": false,
+    "outputComplete": true,
+    "effectiveSpec": {
+      "type": "local-restricted",
+      "filesystem": {"readOnly": ["/usr", "/bin", "/lib", "/etc"], "readWrite": [], "hidden": []},
+      "network": {"mode": "unshare"}
+    },
+    "defaultsRevision": "defaults-001",
+    "executionTimeout": 120
+  },
+  "code": {
+    "apiVersion": 2,
+    "executionId": "27cd1b77-87fc-4513-9728-e16f0e664c51",
+    "kind": "code",
+    "language": "python",
+    "backend": "local-restricted",
+    "status": "exited",
+    "started": true,
+    "exitCode": 0,
+    "terminationReason": "natural_exit",
+    "errorCode": null,
+    "cleanupComplete": true,
+    "stdout": "demo\n",
+    "stderr": "",
+    "stdoutTruncated": false,
+    "stderrTruncated": false,
+    "outputComplete": true,
+    "effectiveSpec": {
+      "type": "local-restricted",
+      "filesystem": {"readOnly": ["/usr", "/bin", "/lib", "/etc"], "readWrite": [], "hidden": []},
+      "network": {"mode": "unshare"}
+    },
+    "defaultsRevision": "defaults-001",
+    "executionTimeout": 30
+  },
+  "error": {
+    "apiVersion": 2,
+    "error": "requested execution backend is unavailable",
+    "errorCode": "backend_unavailable",
+    "executionStarted": false
+  }
+}

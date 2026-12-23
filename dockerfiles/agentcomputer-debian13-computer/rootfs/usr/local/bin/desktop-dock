@@ -1,0 +1,120 @@
+#!/usr/bin/python3
+"""Bottom launcher bar for the noVNC desktop: Browser, Terminal, Files."""
+import os
+import subprocess
+
+import gi
+
+gi.require_version("Gdk", "3.0")
+gi.require_version("GdkX11", "3.0")
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gdk, GdkX11, Gio, GLib, Gtk  # noqa: E402,F401  (GdkX11 provides get_xid)
+
+HOME = os.path.expanduser("~")
+WORKSPACE = os.path.join(HOME, "workspace")
+
+# Fixed geometry so automation can click item i (0-based) at
+#   x = screen_width / 2 + (i - 1) * (ITEM_WIDTH + ITEM_SPACING),  y = screen_height - BAR_HEIGHT / 2
+BAR_HEIGHT = 64
+ITEM_WIDTH = 96
+ITEM_SPACING = 8
+ICON_SIZE = 32
+
+ITEMS = [
+    # label, desktop file that supplies the icon, fallback icon name, command
+    ("Browser", "box-chrome.desktop", "google-chrome", ["/usr/local/bin/box-chrome", "--new-window"]),
+    ("Terminal", "xfce4-terminal.desktop", "utilities-terminal", ["xfce4-terminal", "--disable-server", "--working-directory=" + WORKSPACE]),
+    ("Files", "thunar.desktop", "system-file-manager", ["thunar", "--window", WORKSPACE]),
+]
+
+CSS = b"""
+#dock { background-color: #161a22; border-top: 1px solid #2b3240; }
+#dock button { color: #e8eaed; background: none; border: none; box-shadow: none; border-radius: 8px; padding: 2px; }
+#dock button:hover { background-color: rgba(255, 255, 255, 0.12); }
+#dock button label { font-size: 9pt; }
+"""
+
+
+def item_icon(desktop_id, fallback):
+    try:
+        info = Gio.DesktopAppInfo.new(desktop_id)
+    except TypeError:
+        info = None
+    gicon = info.get_icon() if info else None
+    if gicon:
+        image = Gtk.Image.new_from_gicon(gicon, Gtk.IconSize.DIALOG)
+    else:
+        image = Gtk.Image.new_from_icon_name(fallback, Gtk.IconSize.DIALOG)
+    image.set_pixel_size(ICON_SIZE)
+    return image
+
+
+def launch(_button, argv):
+    # Without DO_NOT_REAP_CHILD GLib double-forks, so apps are adopted (and reaped) by PID 1.
+    try:
+        GLib.spawn_async(argv, working_directory=HOME, flags=GLib.SpawnFlags.SEARCH_PATH)
+    except GLib.Error as err:
+        print(f"desktop-dock: cannot start {argv[0]}: {err.message}", flush=True)
+
+
+class Dock(Gtk.Window):
+    def __init__(self):
+        super().__init__(title="desktop-dock")
+        self.set_name("dock")
+        self.set_type_hint(Gdk.WindowTypeHint.DOCK)
+        self.set_decorated(False)
+        self.set_resizable(False)
+        self.set_keep_above(True)
+        self.set_skip_taskbar_hint(True)
+        self.set_skip_pager_hint(True)
+        self.set_accept_focus(False)
+        self.stick()
+
+        screen = Gdk.Screen.get_default()
+        self.screen_width = screen.get_width()
+        self.screen_height = screen.get_height()
+        self.set_size_request(self.screen_width, BAR_HEIGHT)
+        self.move(0, self.screen_height - BAR_HEIGHT)
+
+        row = Gtk.Box(spacing=ITEM_SPACING, homogeneous=True, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+        for label, desktop_id, fallback, argv in ITEMS:
+            button = Gtk.Button(label=label, relief=Gtk.ReliefStyle.NONE, can_focus=False)
+            button.set_image(item_icon(desktop_id, fallback))
+            button.set_image_position(Gtk.PositionType.TOP)
+            button.set_always_show_image(True)
+            button.set_size_request(ITEM_WIDTH, BAR_HEIGHT - 8)
+            button.set_tooltip_text(label)
+            button.connect("clicked", launch, argv)
+            row.pack_start(button, False, False, 0)
+        self.add(row)
+
+        self.connect("realize", self.reserve_screen_edge)
+        self.connect("destroy", Gtk.main_quit)
+
+    def reserve_screen_edge(self, _widget):
+        # Struts stop maximized windows from covering the bar; set them before the window is mapped.
+        xid = str(self.get_window().get_xid())
+        self.get_display().sync()
+        strut = f"0,0,0,{BAR_HEIGHT}"
+        partial = f"0,0,0,{BAR_HEIGHT},0,0,0,0,0,0,0,{self.screen_width - 1}"
+        subprocess.run(["xprop", "-id", xid, "-f", "_NET_WM_STRUT", "32c", "-set", "_NET_WM_STRUT", strut], check=False)
+        subprocess.run(
+            ["xprop", "-id", xid, "-f", "_NET_WM_STRUT_PARTIAL", "32c", "-set", "_NET_WM_STRUT_PARTIAL", partial],
+            check=False,
+        )
+
+
+def main():
+    provider = Gtk.CssProvider()
+    provider.load_from_data(CSS)
+    Gtk.StyleContext.add_provider_for_screen(
+        Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+    )
+    display = Gdk.Display.get_default()
+    Gdk.get_default_root_window().set_cursor(Gdk.Cursor.new_from_name(display, "default"))
+    Dock().show_all()
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

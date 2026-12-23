@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+
+@ACCOUNTS@
+
+case "$1" in
+    install|upgrade)
+        native_check_sqlite_cutover
+        native_check_account
+        native_check_paths
+        ;;
+esac
+
+#DEBHELPER#

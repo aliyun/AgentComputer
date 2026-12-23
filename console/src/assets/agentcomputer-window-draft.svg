@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Agent Computer</title>
+  <desc id="desc">A computer window and an agent face share one silhouette, with vermilion eyes and a terminal-prompt mouth. Transparent background.</desc>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M56 28H144C161.673 28 176 42.327 176 60V140C176 157.673 161.673 172 144 172H56C38.327 172 24 157.673 24 140V60C24 42.327 38.327 28 56 28ZM52 64C43.163 64 36 71.163 36 80V140C36 151.046 44.954 160 56 160H144C155.046 160 164 151.046 164 140V80C164 71.163 156.837 64 148 64H52ZM47 42C44.791 42 43 43.791 43 46C43 48.209 44.791 50 47 50H67C69.209 50 71 48.209 71 46C71 43.791 69.209 42 67 42H47Z" fill="#20242C"/>
+  <circle cx="151" cy="46" r="4" fill="#F04B32"/>
+  <rect x="62" y="85" width="20" height="26" rx="10" fill="#F04B32"/>
+  <rect x="118" y="85" width="20" height="26" rx="10" fill="#F04B32"/>
+  <path d="M80 126L89 134L80 142M105 142H120" stroke="#20242C" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

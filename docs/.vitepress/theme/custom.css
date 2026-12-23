@@ -1,0 +1,21 @@
+/* Brand colours track the admin console's --accent (#0d6efd) so the docs and the
+   console read as one product. brand-1 is link/heading text, so it is darkened
+   on light backgrounds to clear the AA contrast threshold. */
+:root {
+  --vp-c-brand-1: #0b5ed7;
+  --vp-c-brand-2: #0d6efd;
+  --vp-c-brand-3: #0d6efd;
+  --vp-c-brand-soft: rgba(13, 110, 253, 0.14);
+}
+
+.dark {
+  --vp-c-brand-1: #8bb9fe;
+  --vp-c-brand-2: #6ea8fe;
+  --vp-c-brand-3: #0d6efd;
+  --vp-c-brand-soft: rgba(13, 110, 253, 0.22);
+}
+
+:root {
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(120deg, #0d6efd 30%, #6610f2);
+}

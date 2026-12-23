@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Docker HEALTHCHECK: every supervised program is RUNNING and the browser answers CDP.
+set -euo pipefail
+
+supervisorctl -c /etc/supervisord.conf status >/dev/null
+curl -fsS -m 5 -o /dev/null http://127.0.0.1:9223/json/version
+for port in 6080 9222 8931 8932; do
+	(exec 3<>"/dev/tcp/127.0.0.1/${port}") 2>/dev/null || {
+		echo "port ${port} is not accepting connections" >&2
+		exit 1
+	}
+done

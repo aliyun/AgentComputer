@@ -1,0 +1,4 @@
+[Default Applications]
+text/html=box-chrome.desktop
+x-scheme-handler/http=box-chrome.desktop
+x-scheme-handler/https=box-chrome.desktop

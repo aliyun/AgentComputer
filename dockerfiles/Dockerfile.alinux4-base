@@ -1,0 +1,76 @@
+FROM alibaba-cloud-linux-4-registry.cn-hangzhou.cr.aliyuncs.com/alinux4/alinux4:latest
+
+RUN dnf install -y --setopt=install_weak_deps=False \
+        ca-certificates \
+        curl \
+        diffutils \
+        file \
+        findutils \
+        git \
+        golang \
+        gzip \
+        iproute \
+        iputils \
+        jq \
+        less \
+        lsof \
+        make \
+        nodejs \
+        npm \
+        patch \
+        procps-ng \
+        python3 \
+        python3-pip \
+        shadow-utils \
+        sudo \
+        tar \
+        tree \
+        unzip \
+        vim-minimal \
+        wget \
+        which \
+        zip \
+    && dnf clean all \
+    && rm -rf /var/cache/dnf
+
+# Alinux's pip.conf points at mirrors.aliyun.com, which can stall pip for hours on some networks;
+# the default keeps that behaviour and lets builders pick a faster index.
+ARG PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple
+RUN PIP_INDEX_URL="${PIP_INDEX_URL}" python3 -m pip install --no-cache-dir \
+        httpx \
+        matplotlib \
+        numpy \
+        pandas \
+        Pillow \
+        pydantic \
+        python-dateutil \
+        PyYAML \
+        requests \
+        rich \
+        tqdm
+
+# Must match the host agentcomputer UID:GID fixed by install.sh so bind-mounted
+# workspace files stay writable by both the container and the host service.
+RUN groupadd -g 2000 agentcomputer \
+    && useradd -u 2000 -g agentcomputer -m -d /home/agentcomputer -s /bin/bash agentcomputer \
+    && install -d -o agentcomputer -g agentcomputer -m 0750 /home/agentcomputer/workspace \
+    && echo 'agentcomputer ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/agentcomputer \
+    && chmod 0440 /etc/sudoers.d/agentcomputer
+
+ENV GOPATH=/home/agentcomputer/go
+ENV PATH=/usr/lib/golang/bin:/home/agentcomputer/go/bin:/home/agentcomputer/.local/bin:${PATH}
+ENV PYTHONUNBUFFERED=1
+
+USER agentcomputer
+WORKDIR /home/agentcomputer/workspace
+
+RUN go version \
+    && node --version \
+    && npm --version \
+    && python3 --version \
+    && ps --version \
+    && python3 -c "import httpx, matplotlib, numpy, pandas, PIL, pydantic, yaml, requests, rich, tqdm" \
+    && test "$(id -u):$(id -g)" = 2000:2000 \
+    && sudo -n true
+
+CMD ["/bin/bash"]

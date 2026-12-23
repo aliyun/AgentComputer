@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+
+@ACCOUNTS@
+
+if [ "$1" = configure ]; then
+    native_initialize
+fi
+
+#DEBHELPER#

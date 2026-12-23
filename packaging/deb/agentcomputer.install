@@ -1,0 +1,3 @@
+agentcomputer usr/bin
+confine usr/libexec/agentcomputer
+confine-helper usr/libexec/agentcomputer

@@ -1,0 +1,7 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+agentcomputer-ca.crt
+baidu.png
+example.png

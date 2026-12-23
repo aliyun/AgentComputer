@@ -1,0 +1,159 @@
+#!/usr/bin/env bash
+# Prepare the desktop gateway, then hand PID 1 to supervisord.
+set -euo pipefail
+
+RUN_DIR=/run/desktop
+SECRET_DIR=/run/agentcomputer-secrets
+CONF_DIR="${HOME}/.config/agentcomputer-computer"
+TLS_DIR="${CONF_DIR}/tls"
+DISPLAY_NUM="${DISPLAY#:}"
+DISPLAY_NUM="${DISPLAY_NUM%%.*}"
+
+log() { printf '[entrypoint] %s\n' "$*"; }
+die() { printf '[entrypoint] ERROR: %s\n' "$*" >&2; exit 1; }
+new_secret() { python3 -c 'import secrets, sys; print(secrets.token_urlsafe(int(sys.argv[1])))' "$1"; }
+
+read_secret() {
+	local path="$1" label="$2" output="$3" value owner mode size
+	[ -f "${path}" ] && [ ! -L "${path}" ] || die "${label} must be mounted as a regular file at ${path}"
+	read -r owner mode size < <(stat -c '%u %a %s' "${path}")
+	[ "${owner}" = "$(id -u)" ] || die "${label} must be owned by uid $(id -u)"
+	[ "${mode}" = 600 ] || die "${label} must have mode 0600"
+	[ "${size}" -gt 0 ] && [ "${size}" -le 4096 ] || die "${label} has an invalid size"
+	value="$(<"${path}")"
+	[ -n "${value}" ] || die "${label} must not be empty"
+	[[ "${value}" != *$'\n'* ]] || die "${label} must contain one line"
+	printf -v "${output}" '%s' "${value}"
+}
+
+umask 077
+mkdir -p "${RUN_DIR}/nginx" "${XDG_RUNTIME_DIR}" "${CONF_DIR}" "${HOME}/workspace/downloads"
+chmod 700 "${RUN_DIR}" "${XDG_RUNTIME_DIR}"
+rm -f "${RUN_DIR}"/*.sock "${RUN_DIR}"/*.pid "${XDG_RUNTIME_DIR}/bus" \
+	"/tmp/.X${DISPLAY_NUM}-lock" "/tmp/.X11-unix/X${DISPLAY_NUM}"
+
+NOVNC_USER="${NOVNC_USER:-agentcomputer}"
+[[ "${NOVNC_USER}" =~ ^[A-Za-z0-9._-]{1,64}$ ]] || die "NOVNC_USER must match [A-Za-z0-9._-]{1,64}"
+read_secret "${SECRET_DIR}/novnc-password" "noVNC password" NOVNC_PASSWORD
+[ "${#NOVNC_PASSWORD}" -ge 8 ] && [ "${#NOVNC_PASSWORD}" -le 256 ] || die "noVNC password must be 8-256 characters"
+read_secret "${SECRET_DIR}/api-token" "API token" API_TOKEN
+[[ "${API_TOKEN}" =~ ^[A-Za-z0-9._~+/=-]{43,256}$ ]] || die "API token has an invalid format"
+
+NOVNC_SESSION="$(new_secret 32)"
+[[ "${NOVNC_SESSION}" =~ ^[A-Za-z0-9_-]{40,}$ ]] || die "could not generate the noVNC session secret"
+printf '%s:%s\n' "${NOVNC_USER}" "$(printf '%s' "${NOVNC_PASSWORD}" | openssl passwd -6 -stdin)" >"${RUN_DIR}/htpasswd"
+
+rm -f "${XAUTHORITY}"
+touch "${XAUTHORITY}"
+xauth -q -f "${XAUTHORITY}" add "${DISPLAY}" MIT-MAGIC-COOKIE-1 "$(mcookie)"
+
+validate_tls_san() {
+	local value item
+	value="${TLS_SAN:-}"
+	[ -z "${value}" ] && return 0
+	IFS=, read -ra items <<<"${value}"
+	for item in "${items[@]}"; do
+		if [[ ! "${item}" =~ ^DNS:[A-Za-z0-9.-]+$ && ! "${item}" =~ ^IP:[0-9A-Fa-f:.]+$ ]]; then
+			die "TLS_SAN must be a comma-separated list of DNS:name or IP:address entries"
+		fi
+	done
+}
+
+certificate_matches_key() {
+	local cert="$1" key="$2" cert_digest key_digest
+	cert_digest="$(openssl x509 -in "${cert}" -pubkey -noout 2>/dev/null | openssl pkey -pubin -outform DER 2>/dev/null | sha256sum)" || return 1
+	key_digest="$(openssl pkey -in "${key}" -pubout -outform DER 2>/dev/null | sha256sum)" || return 1
+	[ "${cert_digest}" = "${key_digest}" ]
+}
+
+certificate_has_sans() {
+	local cert="$1" sans="$2" item value
+	[ -z "${sans}" ] && return 0
+	IFS=, read -ra items <<<"${sans}"
+	for item in "${items[@]}"; do
+		value="${item#*:}"
+		case "${item}" in
+			DNS:*) openssl x509 -in "${cert}" -noout -checkhost "${value}" >/dev/null 2>&1 || return 1 ;;
+			IP:*) openssl x509 -in "${cert}" -noout -checkip "${value}" >/dev/null 2>&1 || return 1 ;;
+		esac
+	done
+}
+
+certificate_is_usable() {
+	local cert="$1" key="$2" ca="$3" sans="$4"
+	openssl x509 -in "${cert}" -noout -checkend 0 >/dev/null 2>&1 || return 1
+	openssl pkey -in "${key}" -noout >/dev/null 2>&1 || return 1
+	certificate_matches_key "${cert}" "${key}" || return 1
+	certificate_has_sans "${cert}" "${sans}" || return 1
+	if [ -n "${ca}" ]; then
+		openssl x509 -in "${ca}" -noout -checkend 0 >/dev/null 2>&1 || return 1
+		openssl verify -CAfile "${ca}" "${cert}" >/dev/null 2>&1 || return 1
+	fi
+}
+
+ensure_self_signed_cert() {
+	local san="DNS:localhost,IP:127.0.0.1,IP:::1${TLS_SAN:+,${TLS_SAN}}"
+	if [ -s "${TLS_DIR}/tls.crt" ] && [ -s "${TLS_DIR}/tls.key" ] && [ -s "${TLS_DIR}/ca.crt" ] && \
+		[ -f "${TLS_DIR}/san" ] && [ "$(<"${TLS_DIR}/san")" = "${san}" ] && \
+		certificate_is_usable "${TLS_DIR}/tls.crt" "${TLS_DIR}/tls.key" "${TLS_DIR}/ca.crt" "${san}"; then
+		return 0
+	fi
+	log "generating local TLS certificate for ${san}"
+	(
+		local tmp
+		tmp="$(mktemp -d)"
+		trap 'rm -rf "${tmp}"' EXIT
+		openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3650 \
+			-subj "/CN=agentcomputer-alinux4-computer local CA" -keyout "${tmp}/ca.key" -out "${tmp}/ca.crt" \
+			-addext "basicConstraints=critical,CA:TRUE,pathlen:0" \
+			-addext "keyUsage=critical,keyCertSign,cRLSign" 2>/dev/null
+		openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
+			-subj "/CN=agentcomputer-alinux4-computer" -keyout "${tmp}/tls.key" -out "${tmp}/tls.csr" 2>/dev/null
+		printf 'subjectAltName=%s\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=serverAuth\n' \
+			"${san}" >"${tmp}/ext.cnf"
+		openssl x509 -req -in "${tmp}/tls.csr" -CA "${tmp}/ca.crt" -CAkey "${tmp}/ca.key" -CAcreateserial \
+			-days 825 -extfile "${tmp}/ext.cnf" -out "${tmp}/tls.crt" 2>/dev/null
+		mkdir -p "${TLS_DIR}"
+		install -m 0644 "${tmp}/ca.crt" "${TLS_DIR}/ca.crt"
+		install -m 0644 "${tmp}/tls.crt" "${TLS_DIR}/tls.crt"
+		install -m 0600 "${tmp}/tls.key" "${TLS_DIR}/tls.key"
+		printf '%s' "${san}" >"${TLS_DIR}/san"
+	)
+	certificate_is_usable "${TLS_DIR}/tls.crt" "${TLS_DIR}/tls.key" "${TLS_DIR}/ca.crt" "${san}" || die "generated TLS certificate failed validation"
+}
+
+validate_tls_san
+if [ -e /etc/desktop/tls/tls.crt ] || [ -e /etc/desktop/tls/tls.key ]; then
+	[ -s /etc/desktop/tls/tls.crt ] && [ -s /etc/desktop/tls/tls.key ] || die "both /etc/desktop/tls/tls.crt and tls.key are required"
+	certificate_is_usable /etc/desktop/tls/tls.crt /etc/desktop/tls/tls.key "" "${TLS_SAN:-}" || die "administrator-provided TLS certificate is expired, invalid, mismatched, or missing a requested SAN"
+	TLS_CERT=/etc/desktop/tls/tls.crt
+	TLS_KEY=/etc/desktop/tls/tls.key
+	CA_HINT="administrator-provided certificate"
+else
+	ensure_self_signed_cert
+	TLS_CERT="${TLS_DIR}/tls.crt"
+	TLS_KEY="${TLS_DIR}/tls.key"
+	CA_HINT="${TLS_DIR}/ca.crt"
+fi
+printf 'ssl_certificate %s;\nssl_certificate_key %s;\nssl_protocols TLSv1.2 TLSv1.3;\nssl_session_cache shared:SSL:1m;\n' \
+	"${TLS_CERT}" "${TLS_KEY}" >"${RUN_DIR}/nginx/tls.conf"
+
+export API_TOKEN NOVNC_SESSION
+envsubst '${API_TOKEN} ${NOVNC_SESSION}' </etc/desktop/nginx.conf.template >"${RUN_DIR}/nginx.conf"
+unset API_TOKEN NOVNC_PASSWORD NOVNC_SESSION
+nginx -t -q -e stderr -c "${RUN_DIR}/nginx.conf" || die "nginx configuration test failed"
+
+cat <<EOF
+========================= agentcomputer-alinux4-computer ============================
+ noVNC : https://<host>:6080/        user: ${NOVNC_USER}
+ CDP   : https://<host>:9222         Bearer authentication required
+ MCP   : http://<host>:8931/mcp      Bearer authentication required
+ TLS CA: ${CA_HINT}
+ Credentials are read from ${SECRET_DIR}; secret values are never logged.
+=================================================================================
+EOF
+
+if [ "$#" -gt 0 ]; then
+	exec "$@"
+fi
+exec supervisord -n -c /etc/supervisord.conf

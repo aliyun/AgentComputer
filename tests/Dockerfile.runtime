@@ -1,0 +1,9 @@
+FROM golang:1.25-bookworm
+
+# One pinned Go family and the distro's Python/Node interpreters make all three
+# code tools mandatory in the integration matrix, rather than discovery skips.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends python3 nodejs ca-certificates procps \
+    && rm -rf /var/lib/apt/lists/*
+ENV GOTOOLCHAIN=local
+CMD ["/bin/bash"]

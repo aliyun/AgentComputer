@@ -1,0 +1,107 @@
+"""Native async HTTP transport; cancellation is never converted into a result."""
+from __future__ import annotations
+
+import time
+from typing import Any
+
+import anyio
+import httpx
+
+from ..errors import ClientClosedError, TransportError
+from .codec import ERROR_BODY_LIMIT, Call, decode_success, error_from_response
+from .downloads import finish_io
+from .transport import _LOG, redirect_error, request_headers, transport_error
+from .urls import versioned_api_root
+
+
+class AsyncTransport:
+    def __init__(self, api_root: str, token: str | None, client: httpx.AsyncClient,
+                 owns_client: bool, read_attempts: int) -> None:
+        self.api_root, self.token, self.client = api_root, token, client
+        self.owns_client, self.read_attempts = owns_client, read_attempts
+        self.closed = False
+
+    def ensure_open(self) -> None:
+        if self.closed:
+            raise ClientClosedError()
+
+    @staticmethod
+    def map_error(call: Call, exc: httpx.RequestError) -> TransportError:
+        return transport_error(call, exc)
+
+    async def open(self, call: Call) -> httpx.Response:
+        self.ensure_open()
+        headers = request_headers(call, self.token)
+        attempts = self.read_attempts if call.read_only and call.content is None and not call.no_retry else 1
+        for attempt in range(attempts):
+            if attempt:
+                await anyio.sleep(0.25 * attempt)
+            kwargs: dict[str, Any] = dict(params=call.params, headers=headers, timeout=call.timeout)
+            if call.has_json:
+                kwargs["json"] = call.json
+            if call.content is not None:
+                kwargs["content"] = call.content
+            try:
+                request = self.client.build_request(call.method, versioned_api_root(self.api_root, call.api_version) + call.path, **kwargs)
+                # Caller-owned client defaults may change after construction.
+                request.headers.pop("Cookie", None)
+                if call.anonymous:
+                    request.headers.pop("Authorization", None)
+                response = await self.client.send(request, stream=True, follow_redirects=False, auth=None)
+            except httpx.RequestError as exc:
+                if isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout)) and attempt + 1 < attempts:
+                    continue
+                raise transport_error(call, exc) from exc
+            try:
+                if 300 <= response.status_code < 400:
+                    raise redirect_error(call, response)
+                if not 200 <= response.status_code < 300:
+                    body, truncated = await self._error_body(response)
+                    raise error_from_response(call, response.status_code, body, truncated, response.headers)
+                return response
+            except httpx.RequestError as exc:
+                with anyio.CancelScope(shield=True):
+                    await finish_io(response.aclose())
+                raise transport_error(call, exc) from exc
+            except BaseException:
+                with anyio.CancelScope(shield=True):
+                    await finish_io(response.aclose())
+                raise
+        raise AssertionError("unreachable")
+
+    @staticmethod
+    async def _error_body(response: httpx.Response) -> tuple[bytes, bool]:
+        if response.is_stream_consumed:
+            body = response.content
+            return body[:ERROR_BODY_LIMIT], len(body) > ERROR_BODY_LIMIT
+        chunks = bytearray()
+        async for chunk in response.aiter_bytes():
+            remaining = ERROR_BODY_LIMIT + 1 - len(chunks)
+            chunks.extend(chunk[:remaining])
+            if len(chunks) > ERROR_BODY_LIMIT:
+                break
+        return bytes(chunks[:ERROR_BODY_LIMIT]), len(chunks) > ERROR_BODY_LIMIT
+
+    async def call(self, call: Call, *, with_headers: bool = False) -> Any:
+        started = time.monotonic()
+        response = await self.open(call)
+        try:
+            received_at = time.monotonic()
+            try:
+                body = await response.aread()
+            except httpx.RequestError as exc:
+                raise transport_error(call, exc) from exc
+            result = decode_success(call, response.status_code, body, response.headers)
+            return (result, response.headers, received_at) if with_headers else result
+        finally:
+            with anyio.CancelScope(shield=True):
+                await finish_io(response.aclose())
+            _LOG.debug("operation=%s status=%s elapsed=%.3f", call.operation,
+                       response.status_code, time.monotonic() - started)
+
+    async def aclose(self) -> None:
+        if not self.closed:
+            self.closed = True
+            if self.owns_client:
+                with anyio.CancelScope(shield=True):
+                    await finish_io(self.client.aclose())

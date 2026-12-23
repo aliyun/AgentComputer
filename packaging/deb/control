@@ -1,0 +1,14 @@
+Source: agentcomputer
+Section: admin
+Priority: optional
+Maintainer: @PACKAGER@
+Build-Depends: debhelper-compat (= 13)
+Rules-Requires-Root: no
+
+Package: agentcomputer
+Architecture: amd64
+Depends: ${misc:Depends}, passwd, systemd, init-system-helpers (>= 1.54), logrotate, util-linux
+Suggests: bubblewrap (>= 0.6.0), docker.io, sudo
+Description: MCP execution service for AI agents
+ Agent Computer provides authenticated MCP and REST execution services.
+ A Docker daemon is required for docker mode.

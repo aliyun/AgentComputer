@@ -1,0 +1,10 @@
+[project]
+name = "agentcomputer-qoder-cloud-agent-byoc"
+version = "0.1.0"
+description = "A Qoder Cloud Agent operates a remote ECS through Agent Computer (self-hosted BYOC worker)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["agentcomputer-sdk", "python-dotenv>=1,<2"]
+
+[tool.uv.sources]
+agentcomputer-sdk = { path = "../../sdks/python", editable = true }

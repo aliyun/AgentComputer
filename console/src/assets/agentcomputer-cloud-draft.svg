@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Agent Computer — Cloud</title>
+  <desc id="desc">A graphite cloud forms a computer monitor, with a transparent screen and a vermilion command prompt.</desc>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M54 151C34.118 151 18 134.882 18 115C18 97.254 30.843 82.508 47.739 79.538C49.509 54.653 69.536 35 94 35C114.121 35 131.269 47.437 138.236 65.048C140.413 64.688 142.64 64.5 144.91 64.5C165.395 64.5 182 81.105 182 101.59C182 110.704 178.713 119.049 173.258 125.504C169.152 140.216 155.653 151 139.632 151H54ZM64 87C57.373 87 52 92.373 52 99V125C52 131.627 57.373 137 64 137H136C142.627 137 148 131.627 148 125V99C148 92.373 142.627 87 136 87H64Z" fill="#20242C"/>
+  <path d="M100 150V169M78 172H122" stroke="#20242C" stroke-width="10" stroke-linecap="round"/>
+  <path d="M72 102L83 112L72 122M99 122H120" stroke="#F04B32" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

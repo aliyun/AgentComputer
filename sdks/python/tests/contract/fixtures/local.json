@@ -1,0 +1,972 @@
+{
+  "metadata": {
+    "commit": "c66b14765ef188540cf54ba2ea2435307a8af535",
+    "server_version": "1.1-c66b147",
+    "mode": "local",
+    "source": "live public HTTP; response bodies unchanged",
+    "route_count": 21
+  },
+  "records": [
+    {
+      "name": "health",
+      "method": "GET",
+      "route": "/health",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "16"
+      },
+      "response": {
+        "status": "ok"
+      }
+    },
+    {
+      "name": "capabilities",
+      "method": "GET",
+      "route": "/capabilities",
+      "status": 200,
+      "headers": {
+        "cache-control": "private, max-age=60",
+        "content-type": "application/json",
+        "content-length": "960"
+      },
+      "response": {
+        "api_version": "v1",
+        "server_version": "1.1-c66b147",
+        "mode": "local",
+        "features": {
+          "code": {
+            "supported": true,
+            "enabled": true
+          },
+          "code.cwd": {
+            "supported": true,
+            "enabled": true
+          },
+          "code.env": {
+            "supported": true,
+            "enabled": true
+          },
+          "code.structured_result": {
+            "supported": false,
+            "enabled": false
+          },
+          "files": {
+            "supported": true,
+            "enabled": true
+          },
+          "shell": {
+            "supported": true,
+            "enabled": true
+          },
+          "shell.cwd": {
+            "supported": true,
+            "enabled": true
+          },
+          "shell.env": {
+            "supported": true,
+            "enabled": true
+          },
+          "shell.structured_result": {
+            "supported": false,
+            "enabled": false
+          }
+        },
+        "limits": {
+          "shell": {
+            "default_timeout_seconds": 120,
+            "max_timeout_seconds": 600,
+            "stdout_max_bytes": 30000,
+            "stderr_max_bytes": 30000
+          },
+          "code": {
+            "default_timeout_seconds": 30,
+            "max_timeout_seconds": 300,
+            "stdout_max_bytes": 50000,
+            "stderr_max_bytes": 50000
+          },
+          "files": {
+            "text_read_max_bytes": 5242880,
+            "base64_read_max_bytes": 1048576,
+            "read_many_max_paths": 50,
+            "grep_default_max_results": 1000,
+            "grep_max_file_bytes": 10485760,
+            "upload": {
+              "unlimited": false,
+              "max_bytes": 8388608
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "languages",
+      "method": "GET",
+      "route": "/languages",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "62"
+      },
+      "response": {
+        "languages": [
+          "golang",
+          "javascript",
+          "python"
+        ],
+        "mode": "local"
+      }
+    },
+    {
+      "name": "auth_missing",
+      "method": "GET",
+      "route": "/languages",
+      "status": 401,
+      "headers": {
+        "content-type": "text/plain; charset=utf-8",
+        "content-length": "25"
+      },
+      "response": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "auth_invalid",
+      "method": "GET",
+      "route": "/capabilities",
+      "status": 401,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/plain; charset=utf-8",
+        "content-length": "25"
+      },
+      "response": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "shell",
+      "method": "POST",
+      "route": "/exec/shell",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "64"
+      },
+      "response": {
+        "stdout": "contract-out",
+        "stderr": "contract-err",
+        "exit_code": 7
+      }
+    },
+    {
+      "name": "shell_124",
+      "method": "POST",
+      "route": "/exec/shell",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "42"
+      },
+      "response": {
+        "stdout": "",
+        "stderr": "",
+        "exit_code": 124
+      }
+    },
+    {
+      "name": "shell_timeout",
+      "method": "POST",
+      "route": "/exec/shell",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "244"
+      },
+      "response": {
+        "stdout": "",
+        "stderr": "Execution timed out after 1s (exit_code=124). Partial output and side effects may remain; inspect them before retrying.\nFailed to execute command: context canceled\nexit status 137\nexecution timeout\n",
+        "exit_code": 124
+      }
+    },
+    {
+      "name": "invalid_env",
+      "method": "POST",
+      "route": "/exec/shell",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "47"
+      },
+      "response": {
+        "error": "invalid env value: expected string"
+      }
+    },
+    {
+      "name": "missing_cwd",
+      "method": "POST",
+      "route": "/exec/shell",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "136"
+      },
+      "response": {
+        "stdout": "",
+        "stderr": "Failed to execute command: fork/exec /var/tmp/sdk-test/bin/agentcomputer: no such file or directory\n",
+        "exit_code": 1
+      }
+    },
+    {
+      "name": "code",
+      "method": "POST",
+      "route": "/exec/code",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "94"
+      },
+      "response": {
+        "stdout": "contract-code\n",
+        "stderr": "contract-code-err\n",
+        "exit_code": 9,
+        "language": "python"
+      }
+    },
+    {
+      "name": "code_unknown",
+      "method": "POST",
+      "route": "/exec/code",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "202"
+      },
+      "response": {
+        "stdout": "",
+        "stderr": "Failed to execute sdk-unknown-runtime code: unsupported language \"sdk-unknown-runtime\". Supported: [golang javascript python]\n",
+        "exit_code": 1,
+        "language": "sdk-unknown-runtime"
+      }
+    },
+    {
+      "name": "code_python",
+      "method": "POST",
+      "route": "/exec/code",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "81"
+      },
+      "response": {
+        "stdout": "code-out\n",
+        "stderr": "code-err\n",
+        "exit_code": 19,
+        "language": "python"
+      }
+    },
+    {
+      "name": "code_javascript",
+      "method": "POST",
+      "route": "/exec/code",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "85"
+      },
+      "response": {
+        "stdout": "code-out\n",
+        "stderr": "code-err\n",
+        "exit_code": 19,
+        "language": "javascript"
+      }
+    },
+    {
+      "name": "code_golang",
+      "method": "POST",
+      "route": "/exec/code",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "96"
+      },
+      "response": {
+        "stdout": "code-out\n",
+        "stderr": "code-err\nexit status 19\n",
+        "exit_code": 1,
+        "language": "golang"
+      }
+    },
+    {
+      "name": "mkdir",
+      "method": "POST",
+      "route": "/file/create_directory",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "143"
+      },
+      "response": {
+        "success": true,
+        "message": "",
+        "data": {
+          "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c",
+          "created": true
+        }
+      }
+    },
+    {
+      "name": "mkdir_existing",
+      "method": "POST",
+      "route": "/file/create_directory",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "144"
+      },
+      "response": {
+        "success": true,
+        "message": "",
+        "data": {
+          "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c",
+          "created": false
+        }
+      }
+    },
+    {
+      "name": "mkdir_empty",
+      "method": "POST",
+      "route": "/file/create_directory",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "149"
+      },
+      "response": {
+        "success": true,
+        "message": "",
+        "data": {
+          "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/empty",
+          "created": true
+        }
+      }
+    },
+    {
+      "name": "tree_empty",
+      "method": "POST",
+      "route": "/file/tree",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "212"
+      },
+      "response": {
+        "success": true,
+        "message": "",
+        "data": {
+          "name": "empty",
+          "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/empty",
+          "type": "directory",
+          "modified": "2026-11-17T08:48:25.808723326Z"
+        }
+      }
+    },
+    {
+      "name": "list_empty",
+      "method": "POST",
+      "route": "/file/list_directory",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "147"
+      },
+      "response": {
+        "success": true,
+        "message": "",
+        "data": {
+          "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/empty",
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "write",
+      "method": "POST",
+      "route": "/file/write_file",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "181"
+      },
+      "response": {
+        "success": true,
+        "message": "",
+        "data": {
+          "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/text.txt",
+          "bytes_written": 17,
+          "size": 17,
+          "created": true
+        }
+      }
+    },
+    {
+      "name": "write_empty",
+      "method": "POST",
+      "route": "/file/write_file",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "180"
+      },
+      "response": {
+        "success": true,
+        "message": "",
+        "data": {
+          "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/empty.txt",
+          "bytes_written": 0,
+          "size": 0,
+          "created": true
+        }
+      }
+    },
+    {
+      "name": "read_empty",
+      "method": "POST",
+      "route": "/file/read_file",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "204"
+      },
+      "response": {
+        "success": true,
+        "message": "",
+        "data": {
+          "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/empty.txt",
+          "content": "",
+          "encoding": "utf-8",
+          "mime_type": "text/plain",
+          "size": 0
+        }
+      }
+    },
+    {
+      "name": "read",
+      "method": "POST",
+      "route": "/file/read_file",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "253"
+      },
+      "response": {
+        "success": true,
+        "message": "",
+        "data": {
+          "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/text.txt",
+          "content": "alpha\nbeta alpha\n",
+          "encoding": "utf-8",
+          "mime_type": "text/plain; charset=utf-8",
+          "size": 17,
+          "line_count": 2
+        }
+      }
+    },
+    {
+      "name": "read_range",
+      "method": "POST",
+      "route": "/file/read_file",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "259"
+      },
+      "response": {
+        "success": true,
+        "message": "",
+        "data": {
+          "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/text.txt",
+          "content": "beta alpha",
+          "encoding": "utf-8",
+          "mime_type": "text/plain; charset=utf-8",
+          "size": 17,
+          "line_count": 1,
+          "partial": true
+        }
+      }
+    },
+    {
+      "name": "write_binary",
+      "method": "POST",
+      "route": "/file/write_file",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "181"
+      },
+      "response": {
+        "success": true,
+        "message": "",
+        "data": {
+          "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/binary.bin",
+          "bytes_written": 4,
+          "size": 4,
+          "created": true
+        }
+      }
+    },
+    {
+      "name": "read_binary",
+      "method": "POST",
+      "route": "/file/read_file",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "228"
+      },
+      "response": {
+        "success": true,
+        "message": "",
+        "data": {
+          "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/binary.bin",
+          "content": "AP9BgA==",
+          "encoding": "base64",
+          "mime_type": "application/octet-stream",
+          "size": 4
+        }
+      }
+    },
+    {
+      "name": "read_many",
+      "method": "POST",
+      "route": "/file/read_multiple_files",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "863"
+      },
+      "response": {
+        "success": true,
+        "message": "",
+        "data": {
+          "files": [
+            {
+              "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/text.txt",
+              "content": "alpha\nbeta alpha\n",
+              "encoding": "utf-8",
+              "mime_type": "text/plain; charset=utf-8",
+              "size": 17,
+              "line_count": 2
+            },
+            {
+              "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/empty.txt",
+              "encoding": "utf-8",
+              "mime_type": "text/plain"
+            },
+            {
+              "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/missing.txt",
+              "error": "read /var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/missing.txt: no such file or directory",
+              "error_type": "not_found"
+            },
+            {
+              "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/binary.bin",
+              "content": "AP9BgA==",
+              "encoding": "base64",
+              "mime_type": "application/octet-stream",
+              "size": 4
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "read_missing",
+      "method": "POST",
+      "route": "/file/read_file",
+      "status": 404,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "311"
+      },
+      "response": {
+        "success": false,
+        "message": "read /var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/missing.txt: no such file or directory",
+        "data": {
+          "error_type": "not_found",
+          "errno_name": "ENOENT",
+          "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/missing.txt"
+        }
+      }
+    },
+    {
+      "name": "read_denied",
+      "method": "POST",
+      "route": "/file/read_file",
+      "status": 403,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "235"
+      },
+      "response": {
+        "success": false,
+        "message": "read /sdk-contract-denied-b66fbfebbd8a4019849509a06c8cedb9: path is outside the allowed directories",
+        "data": {
+          "error_type": "permission_denied",
+          "path": "/sdk-contract-denied-b66fbfebbd8a4019849509a06c8cedb9"
+        }
+      }
+    },
+    {
+      "name": "invalid_file_body",
+      "method": "POST",
+      "route": "/file/read_file",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "92"
+      },
+      "response": {
+        "success": false,
+        "message": "invalid request body",
+        "data": {
+          "error_type": "invalid_argument"
+        }
+      }
+    },
+    {
+      "name": "replace",
+      "method": "POST",
+      "route": "/file/modify_file",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "164"
+      },
+      "response": {
+        "success": true,
+        "message": "",
+        "data": {
+          "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/text.txt",
+          "replacements": 2,
+          "size": 17
+        }
+      }
+    },
+    {
+      "name": "copy",
+      "method": "POST",
+      "route": "/file/copy_file",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "258"
+      },
+      "response": {
+        "success": true,
+        "message": "",
+        "data": {
+          "source": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/text.txt",
+          "destination": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/copy.txt",
+          "type": "file"
+        }
+      }
+    },
+    {
+      "name": "move",
+      "method": "POST",
+      "route": "/file/move_file",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "259"
+      },
+      "response": {
+        "success": true,
+        "message": "",
+        "data": {
+          "source": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/copy.txt",
+          "destination": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/moved.txt",
+          "type": "file"
+        }
+      }
+    },
+    {
+      "name": "list",
+      "method": "POST",
+      "route": "/file/list_directory",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "854"
+      },
+      "response": {
+        "success": true,
+        "message": "",
+        "data": {
+          "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c",
+          "entries": [
+            {
+              "name": "binary.bin",
+              "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/binary.bin",
+              "type": "file",
+              "size": 4
+            },
+            {
+              "name": "empty",
+              "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/empty",
+              "type": "directory",
+              "size": 0
+            },
+            {
+              "name": "empty.txt",
+              "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/empty.txt",
+              "type": "file",
+              "size": 0
+            },
+            {
+              "name": "moved.txt",
+              "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/moved.txt",
+              "type": "file",
+              "size": 17
+            },
+            {
+              "name": "text.txt",
+              "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/text.txt",
+              "type": "file",
+              "size": 17
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "tree",
+      "method": "POST",
+      "route": "/file/tree",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "1174"
+      },
+      "response": {
+        "success": true,
+        "message": "",
+        "data": {
+          "name": "sdk-contract-5db8b6d2651940818c83a1db12efa74c",
+          "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c",
+          "type": "directory",
+          "modified": "2026-11-17T08:48:26.422722015Z",
+          "children": [
+            {
+              "name": "binary.bin",
+              "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/binary.bin",
+              "type": "file",
+              "size": 4,
+              "modified": "2026-11-17T08:48:26.194722502Z"
+            },
+            {
+              "name": "empty",
+              "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/empty",
+              "type": "directory",
+              "modified": "2026-11-17T08:48:25.808723326Z"
+            },
+            {
+              "name": "empty.txt",
+              "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/empty.txt",
+              "type": "file",
+              "modified": "2026-11-17T08:48:25.98472295Z"
+            },
+            {
+              "name": "moved.txt",
+              "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/moved.txt",
+              "type": "file",
+              "size": 17,
+              "modified": "2026-11-17T08:48:26.394722075Z"
+            },
+            {
+              "name": "text.txt",
+              "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/text.txt",
+              "type": "file",
+              "size": 17,
+              "modified": "2026-11-17T08:48:26.374722117Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "stat",
+      "method": "POST",
+      "route": "/file/get_file_info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "393"
+      },
+      "response": {
+        "success": true,
+        "message": "",
+        "data": {
+          "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/text.txt",
+          "name": "text.txt",
+          "size": 17,
+          "permissions": "0644",
+          "is_directory": false,
+          "is_file": true,
+          "mime_type": "text/plain; charset=utf-8",
+          "created": "2026-11-17T08:48:25.941723042Z",
+          "modified": "2026-11-17T08:48:26.374722117Z",
+          "accessed": "2026-11-17T08:48:26.394722075Z"
+        }
+      }
+    },
+    {
+      "name": "find",
+      "method": "POST",
+      "route": "/file/search_files",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "531"
+      },
+      "response": {
+        "success": true,
+        "message": "",
+        "data": {
+          "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c",
+          "pattern": "*.txt",
+          "matches": [
+            {
+              "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/empty.txt",
+              "type": "file",
+              "size": 0
+            },
+            {
+              "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/moved.txt",
+              "type": "file",
+              "size": 17
+            },
+            {
+              "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/text.txt",
+              "type": "file",
+              "size": 17
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "grep",
+      "method": "POST",
+      "route": "/file/search_within_files",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "302"
+      },
+      "response": {
+        "success": true,
+        "message": "",
+        "data": {
+          "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c",
+          "substring": "omega",
+          "matches": [
+            {
+              "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/moved.txt",
+              "line": 1,
+              "text": "omega"
+            }
+          ],
+          "truncated": true
+        }
+      }
+    },
+    {
+      "name": "allowed",
+      "method": "POST",
+      "route": "/file/list_allowed_directories",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "91"
+      },
+      "response": {
+        "success": true,
+        "message": "",
+        "data": {
+          "directories": [
+            "/var/tmp/sdk-test/local/workspace"
+          ]
+        }
+      }
+    },
+    {
+      "name": "upload",
+      "method": "POST",
+      "route": "/file/upload",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "193"
+      },
+      "response": {
+        "success": true,
+        "message": "",
+        "data": {
+          "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/empty/文件 space.bin",
+          "bytes_written": 4,
+          "size": 4,
+          "created": true
+        }
+      }
+    },
+    {
+      "name": "download",
+      "method": "GET",
+      "route": "/file/download",
+      "status": 200,
+      "headers": {
+        "content-disposition": "attachment; filename*=utf-8''%E6%96%87%E4%BB%B6%20space.bin",
+        "content-length": "4",
+        "content-type": "application/octet-stream"
+      },
+      "body_base64": "AP9BgA=="
+    },
+    {
+      "name": "delete",
+      "method": "POST",
+      "route": "/file/delete_file",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "152"
+      },
+      "response": {
+        "success": true,
+        "message": "",
+        "data": {
+          "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/moved.txt",
+          "type": "file"
+        }
+      }
+    },
+    {
+      "name": "delete_dir_nonrecursive",
+      "method": "POST",
+      "route": "/file/delete_file",
+      "status": 409,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "312"
+      },
+      "response": {
+        "success": false,
+        "message": "delete /var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/empty: path is a directory; pass recursive=true to delete it",
+        "data": {
+          "error_type": "is_a_directory",
+          "path": "/var/tmp/sdk-test/local/workspace/sdk-contract-5db8b6d2651940818c83a1db12efa74c/empty"
+        }
+      }
+    }
+  ]
+}

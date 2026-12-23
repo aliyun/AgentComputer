@@ -1,0 +1,22 @@
+[Unit]
+Description=Agent Computer - MCP execution service for AI agents
+After=network-online.target docker.service
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=agentcomputer
+Group=agentcomputer
+UMask=0077
+ExecStart=/usr/bin/agentcomputer --database-path /var/lib/agentcomputer/data/agentcomputer.db --secrets-key-path /etc/agentcomputer/secrets.key --managed-restart
+Restart=always
+RestartSec=5
+KillMode=process
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=agentcomputer
+
+[Install]
+WantedBy=multi-user.target
